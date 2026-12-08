@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isCollector() { return signedIn() && role() == 'collector'; }
+
+    // Rôles : lisibles par leur propriétaire, modifiables par l'administrateur uniquement
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Informations du bailleur (nom, devise, pied de reçu)
+    match /settings/{doc} {
+      allow read: if isAdmin() || isCollector();
+      allow write: if isAdmin();
+    }
+
+    // Locataires : l'encaisseur peut lire, jamais modifier
+    match /tenants/{id} {
+      allow read: if isAdmin() || isCollector();
+      allow write: if isAdmin();
+    }
+
+    // Paiements : l'encaisseur crée et peut annuler (jamais supprimer) uniquement les siens
+    match /payments/{id} {
+      allow read: if isAdmin() || isCollector();
+      allow create: if isAdmin()
+        || (isCollector()
+            && request.resource.data.createdBy == request.auth.uid
+            && request.resource.data.by == 'collector'
+            && request.resource.data.amount is number
+            && request.resource.data.amount > 0);
+      // L'encaisseur ne peut que marquer SES paiements comme annulés (rien d'autre n'est modifiable)
+      allow update: if isAdmin()
+        || (isCollector()
+            && resource.data.createdBy == request.auth.uid
+            && resource.data.get('status', '') != 'cancelled'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.cancelledBy == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'cancelledAt', 'cancelledBy', 'cancelledByRole']));
+      // Suppression définitive : administrateur uniquement
+      allow delete: if isAdmin();
+    }
+
+    // Dépenses : administrateur uniquement
+    match /expenses/{id} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
