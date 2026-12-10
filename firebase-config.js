@@ -1,9 +1,9 @@
 export default {
-  apiKey: "AIzaSyBxt37nYJoo7mQGhBIE8Tu7ICspA4QySPk",
-  authDomain: "gestion-loyers-v3.firebaseapp.com",
-  projectId: "gestion-loyers-v3",
-  storageBucket: "gestion-loyers-v3.firebasestorage.app",
-  messagingSenderId: "203805945425",
-  appId: "1:203805945425:web:6509afe3d356bfc6cc5270",
-  measurementId: "G-YTHW7TYT3N"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
